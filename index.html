@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Task Earn BD</title>
+  
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, system-ui, sans-serif;
+    }
+
+    body {
+      background: #0a0e1a;
+      color: #f0f4ff;
+      min-height: 100vh;
+      padding-bottom: 80px;
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+
+    /* ===== SCROLLBAR STYLING ===== */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a7de1;
+      border-radius: 10px;
+    }
+
+    /* ===== LIGHT MODE ===== */
+    body.light {
+      background: #f0f4fa;
+      color: #121826;
+    }
+
+    body.light .card,
+    body.light .task-card,
+    body.light .leaderboard-preview,
+    body.light .achievement-box {
+      background: #ffffff;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+
+    body.light .profile-card {
+      background: linear-gradient(145deg, #ffffff, #eef2f8);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    body.light .balance-box {
+      background: #f0f5fe;
+    }
+
+    body.light .daily-bonus {
+      background: linear-gradient(135deg, #e8f0fe, #dce6f5);
+      border-color: #c8d4e6;
+    }
+
+    body.light .bottom-nav {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(20px);
+      border-top-color: #dce3ef;
+    }
+
+    body.light .nav-item {
+      color: #6b748f;
+    }
+
+    body.light .nav-item.active {
+      color: #2a7de1;
+    }
+
+    body.light .header-actions i {
+      color: #4a5268;
+    }
+
+    body.light .toast-msg {
+      background: #ffffff;
+      color: #121826;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+    }
+
+    /* ===== CONTAINER ===== */
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 12px 16px 20px;
+    }
+
+    /* ===== HEADER ===== */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0 16px;
+    }
+
+    .app-header .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-header .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #f9d976, #f39c12);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #121826;
+      box-shadow: 0 4px 15px rgba(243, 156, 18, 0.3);
+    }
+
+    .app-header h1 {
+      font-size: 22px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #f9d976, #f39c12);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .header-actions .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #9aa4bf;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 18px;
+    }
+
+    body.light .header-actions .icon-btn {
+      background: rgba(0, 0, 0, 0.04);
+      border-color: rgba(0, 0, 0, 0.06);
+      color: #4a5268;
+    }
+
+    .header-actions .icon-btn:hover {
+      background: rgba(42, 125, 225, 0.15);
+      color: #2a7de1;
+      transform: scale(1.05);
+    }
+
+    .notification-dot {
+      position: relative;
+    }
+    .notification-dot::after {
+      content: '';
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 8px;
+      height: 8px;
+      background: #ff4757;
+      border-radius: 50%;
+      border: 2px solid #0a0e1a;
+    }
+    body.light .notification-dot::after {
+      border-color: #f0f4fa;
+    }
+
+    /* ===== PROFILE CARD ===== */
+    .profile-card {
+      background: linear-gradient(145deg, #121b2e, #1a2238);
+      border-radius: 28px;
+      padding: 22px 20px 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .profile-card::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -30%;
+      width: 200px;
+      height: 200px;
+      background: radial-gradient(circle, rgba(42, 125, 225, 0.08), transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .profile-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2a7de1, #6c5ce7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 700;
+      color: white;
+      flex-shrink: 0;
+      box-shadow: 0 4px 20px rgba(42, 125, 225, 0.3);
+      position: relative;
+    }
+
+    .avatar .online-dot {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 14px;
+      height: 14px;
+      background: #2ed573;
+      border-radius: 50%;
+      border: 3px solid #1a2238;
+    }
+
+    body.light .avatar .online-dot {
+      border-color: #ffffff;
+    }
+
+    .profile-info {
+      flex: 1;
+    }
+
+    .profile-info h3 {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .profile-info .username {
+      font-size: 13px;
+      color: #9aa4bf;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .profile-info .username i {
+      font-size: 12px;
+      color: #2a7de1;
+    }
+
+    .coins-badge {
+      background: linear-gradient(135deg, #f9d976, #f39c12);
+      color: #121826;
+      padding: 8px 18px;
+      border-radius: 40px;
+      font-weight: 800;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 20px rgba(243, 156, 18, 0.25);
+    }
+
+    .coins-badge i {
+      font-size: 16px;
+    }
+
+    /* ===== BALANCE BOX ===== */
+    .balance-box {
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      padding: 14px 18px;
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      position: relative;
+      z-index: 1;
+    }
+
+    .balance-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .balance-item .icon-wrap {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: rgba(241, 196, 15, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #f1c40f;
+    }
+
+    .balance-item .info span {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .balance-item .info small {
+      font-size: 12px;
+      color: #9aa4bf;
+      display: block;
+      font-weight: 400;
+    }
+
+    .withdraw-btn {
+      background: linear-gradient(135deg, #2a7de1, #6c5ce7);
+      color: white;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 40px;
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 20px rgba(42, 125, 225, 0.25);
+    }
+
+    .withdraw-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 30px rgba(42, 125, 225, 0.35);
+    }
+
+    .withdraw-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ===== DAILY BONUS ===== */
+    .daily-bonus {
+      background: linear-gradient(135deg, rgba(241, 196, 15, 0.08), rgba(243, 156, 18, 0.04));
+      border-radius: 20px;
+      padding: 16px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid rgba(241, 196, 15, 0.15);
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+
+    .daily-bonus:hover {
+      border-color: rgba(241, 196, 15, 0.3);
+    }
+
+    .daily-bonus .left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .daily-bonus .left .icon-wrap {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(241, 196, 15, 0.2), rgba(243, 156, 18, 0.1));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: #f1c40f;
+    }
+
+    .daily-bonus .left div {
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .daily-bonus .left div small {
+      color: #9aa4bf;
+      font-size: 12px;
+      font-weight: 400;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .claim-btn {
+      background: linear-gradient(135deg, #f9d976, #f39c12);
+      color: #121826;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 40px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 20px rgba(243, 156, 18, 0.2);
+    }
+
+    .claim-btn:hover:not(.claimed) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 30px rgba(243, 156, 18, 0.3);
+    }
+
+    .claim-btn:active:not(.claimed) {
+      transform: scale(0.96);
+    }
+
+    .claim-btn.claimed {
+      background: rgba(255, 255, 255, 0.08);
+      color: #9aa4bf;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    /* ===== SECTION TITLE ===== */
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 22px 0 12px;
+    }
+
+    .section-title h4 {
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title a {
+      color: #2a7de1;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: 0.2s;
+    }
+
+    .section-title a:hover {
+      color: #6c5ce7;
+    }
+
+    /* ===== TASK CARDS ===== */
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .task-card {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 20px 14px;
+      text-align: center;
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .task-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(135deg, rgba(42, 125, 225, 0.03), transparent);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .task-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(42, 125, 225, 0.3);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .task-card:hover::before {
+      opacity: 1;
+    }
+
+    .task-card:active {
+      transform: scale(0.96);
+    }
+
+    .task-card .icon-wrap {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      margin: 0 auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      transition: all 0.3s ease;
+    }
+
+    .task-card:nth-child(1) .icon-wrap { background: rgba(42, 125, 225, 0.15); color: #2a7de1; }
+    .task-card:nth-child(2) .icon-wrap { background: rgba(255, 71, 87, 0.15); color: #ff4757; }
+    .task-card:nth-child(3) .icon-wrap { background: rgba(46, 213, 115, 0.15); color: #2ed573; }
+    .task-card:nth-child(4) .icon-wrap { background: rgba(108, 92, 231, 0.15); color: #6c5ce7; }
+
+    .task-card .label {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .task-card .sub {
+      font-size: 12px;
+      color: #9aa4bf;
+      margin-top: 3px;
+    }
+
+    .task-card .reward {
+      background: rgba(241, 196, 15, 0.12);
+      padding: 4px 14px;
+      border-radius: 40px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-block;
+      margin-top: 10px;
+      color: #f1c40f;
+      border: 1px solid rgba(241, 196, 15, 0.1);
+    }
+
+    /* ===== LEADERBOARD ===== */
+    .leaderboard-preview {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 14px 16px;
+      margin-top: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .lb-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 14px;
+      transition: 0.2s;
+    }
+
+    .lb-item:last-child {
+      border-bottom: none;
+    }
+
+    .lb-item .rank {
+      font-weight: 700;
+      color: #f1c40f;
+      width: 34px;
+      font-size: 16px;
+    }
+
+    .lb-item .name {
+      flex: 1;
+      padding-left: 8px;
+      font-weight: 500;
+    }
+
+    .lb-item .points {
+      font-weight: 700;
+      color: #2a7de1;
+    }
+
+    /* ===== ACHIEVEMENT ===== */
+    .achievement-box {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 14px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: all 0.3s ease;
+    }
+
+    .achievement-box .left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .achievement-box .left .icon-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(241, 196, 15, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #f1c40f;
+    }
+
+    .achievement-box .left span {
+      font-weight: 500;
+    }
+
+    .achievement-box .badge {
+      background: rgba(42, 125, 225, 0.12);
+      padding: 4px 16px;
+      border-radius: 40px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #2a7de1;
+      border: 1px solid rgba(42, 125, 225, 0.1);
+    }
+
+    /* ===== EARNINGS HISTORY ===== */
+    .earnings-stats {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #9aa4bf;
+      padding: 0 4px;
+    }
+
+    .earnings-stats span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .earnings-stats .highlight {
+      color: #f1c40f;
+      font-weight: 600;
+    }
+
+    /* ===== BOTTOM NAV ===== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(15, 21, 37, 0.92);
+      backdrop-filter: blur(20px);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      z-index: 100;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #6b748f;
+      font-size: 11px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      text-decoration: none;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      padding: 4px 12px;
+      border-radius: 12px;
+      position: relative;
+    }
+
+    .nav-item i {
+      font-size: 22px;
+      margin-bottom: 2px;
+      transition: 0.3s;
+    }
+
+    .nav-item span {
+      font-weight: 500;
+    }
+
+    .nav-item.active {
+      color: #2a7de1;
+    }
+
+    .nav-item.active i {
+      color: #2a7de1;
+      transform: translateY(-2px);
+    }
+
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 20px;
+      height: 3px;
+      background: #2a7de1;
+      border-radius: 0 0 4px 4px;
+    }
+
+    .nav-item:hover {
+      color: #f0f4ff;
+    }
+
+    body.light .nav-item:hover {
+      color: #121826;
+    }
+
+    /* ===== TOAST ===== */
+    .toast-msg {
+      background: rgba(26, 34, 56, 0.95);
+      backdrop-filter: blur(20px);
+      color: #f0f4ff;
+      padding: 14px 24px;
+      border-radius: 50px;
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+      z-index: 200;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      white-space: nowrap;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ===== LOADING ===== */
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #9aa4bf;
+      font-size: 14px;
+    }
+
+    .loading::after {
+      content: '...';
+      animation: dots 1.5s steps(4, end) infinite;
+    }
+
+    @keyframes dots {
+      0% { content: ''; }
+      25% { content: '.'; }
+      50% { content: '..'; }
+      75% { content: '...'; }
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 400px) {
+      .grid-2col {
+        gap: 10px;
+      }
+      .task-card {
+        padding: 16px 10px;
+      }
+      .task-card .icon-wrap {
+        width: 44px;
+        height: 44px;
+        font-size: 20px;
+      }
+      .profile-card {
+        padding: 18px 16px;
+      }
+      .coins-badge {
+        font-size: 14px;
+        padding: 6px 14px;
+      }
+      .balance-item .info span {
+        font-size: 17px;
+      }
+    }
+
+    @media (max-width: 350px) {
+      .profile-row {
+        flex-wrap: wrap;
+      }
+      .coins-badge {
+        margin-left: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast -->
+  <div id="toast" class="toast-msg">✅ Action completed</div>
+
+  <div class="container" id="appContainer">
+    <!-- Header -->
+    <div class="app-header">
+      <div class="logo">
+        <div class="logo-icon"><i class="fas fa-tasks"></i></div>
+        <h1>Task Earn BD</h1>
+      </div>
+      <div class="header-actions">
+        <div class="icon-btn notification-dot" onclick="showToast('🔔 No new notifications')">
+          <i class="fas fa-bell"></i>
+        </div>
+        <div class="icon-btn" id="darkModeToggle" onclick="toggleDarkMode()">
+          <i class="fas fa-moon"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Card -->
+    <div class="profile-card" id="profileCard">
+      <div class="profile-row">
+        <div class="avatar" id="userAvatar">
+          R
+          <span class="online-dot"></span>
+        </div>
+        <div class="profile-info">
+          <h3 id="userName">Loading...</h3>
+          <div class="username" id="userUsername">
+            <i class="fas fa-at"></i> loading
+          </div>
+        </div>
+        <div class="coins-badge" id="coinsBadge">
+          <i class="fas fa-coins"></i> <span id="userCoins">0</span>
+        </div>
+      </div>
+      <!-- Balance -->
+      <div class="balance-box">
+        <div class="balance-item">
+          <div class="icon-wrap"><i class="fas fa-wallet"></i></div>
+          <div class="info">
+            <span>৳ <span id="userBalance">0.00</span></span>
+            <small>Available Balance</small>
+          </div>
+        </div>
+        <button class="withdraw-btn" onclick="withdraw()">
+          <i class="fas fa-arrow-up-right-from-square"></i> Withdraw
+        </button>
+      </div>
+    </div>
+
+    <!-- Daily Bonus -->
+    <div class="daily-bonus">
+      <div class="left">
+        <div class="icon-wrap"><i class="fas fa-gift"></i></div>
+        <div>
+          Daily Bonus
+          <small>Claim 10 coins every 24h</small>
+        </div>
+      </div>
+      <button class="claim-btn" id="dailyClaimBtn" onclick="claimDaily()">Claim</button>
+    </div>
+
+    <!-- Quick tasks -->
+    <div class="section-title">
+      <h4><i class="fas fa-bolt" style="color: #f1c40f; font-size: 16px;"></i> Earn Coins</h4>
+      <a onclick="showToast('📋 More tasks coming soon')">See all <i class="fas fa-arrow-right"></i></a>
+    </div>
+    <div class="grid-2col">
+      <div class="task-card" onclick="completeTask('shortlink', 5)">
+        <div class="icon-wrap"><i class="fas fa-link"></i></div>
+        <div class="label">Short Link</div>
+        <div class="sub">Visit & earn</div>
+        <span class="reward">+5</span>
+      </div>
+      <div class="task-card" onclick="completeTask('watchad', 8)">
+        <div class="icon-wrap"><i class="fas fa-video"></i></div>
+        <div class="label">Watch Ads</div>
+        <div class="sub">Earn daily</div>
+        <span class="reward">+8</span>
+      </div>
+      <div class="task-card" onclick="completeTask('offerwall', 20)">
+        <div class="icon-wrap"><i class="fas fa-list-check"></i></div>
+        <div class="label">Offerwall</div>
+        <div class="sub">Earn big</div>
+        <span class="reward">+20</span>
+      </div>
+      <div class="task-card" onclick="completeTask('referral', 15)">
+        <div class="icon-wrap"><i class="fas fa-user-plus"></i></div>
+        <div class="label">Referral</div>
+        <div class="sub">Invite & earn</div>
+        <span class="reward">+15</span>
+      </div>
+    </div>
+
+    <!-- Leaderboard -->
+    <div class="section-title">
+      <h4><i class="fas fa-trophy" style="color: #f1c40f; font-size: 16px;"></i> Leaderboard</h4>
+      <a onclick="loadLeaderboard()"><i class="fas fa-sync-alt"></i> Refresh</a>
+    </div>
+    <div class="leaderboard-preview" id="leaderboardContainer">
+      <div class="loading">Loading leaderboard</div>
+    </div>
+
+    <!-- Achievement -->
+    <div class="achievement-box">
+      <div class="left">
+        <div class="icon-wrap"><i class="fas fa-medal"></i></div>
+        <span>Achievements</span>
+      </div>
+      <div class="badge" id="achievementCount">0 / 12</div>
+    </div>
+
+    <!-- Earnings history -->
+    <div class="earnings-stats">
+      <span><i class="fas fa-clock"></i> Today: <span class="highlight" id="todayEarnings">+0</span></span>
+      <span><i class="fas fa-calendar"></i> This week: <span class="highlight" id="weekEarnings">0</span></span>
+    </div>
+
+    <div style="height: 20px;"></div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <button class="nav-item active" onclick="navigateTo('home')">
+      <i class="fas fa-home"></i>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" onclick="navigateTo('tasks')">
+      <i class="fas fa-list"></i>
+      <span>Tasks</span>
+    </button>
+    <button class="nav-item" onclick="navigateTo('leaderboard')">
+      <i class="fas fa-trophy"></i>
+      <span>Top</span>
+    </button>
+    <button class="nav-item" onclick="navigateTo('profile')">
+      <i class="fas fa-user"></i>
+      <span>Profile</span>
+    </button>
+  </div>
+
+  <script>
+    // ============ FIREBASE CONFIG ============
+    const firebaseConfig = {
+      apiKey: "AIzaSyC1wug_IPBPMWMsGm1b891tGaXDO861BJg",
+      authDomain: "task-earn-bd-2bf57.firebaseapp.com",
+      databaseURL: "https://task-earn-bd-2bf57-default-rtdb.firebaseio.com",
+      projectId: "task-earn-bd-2bf57",
+      storageBucket: "task-earn-bd-2bf57.firebasestorage.app",
+      messagingSenderId: "738850165560",
+      appId: "1:738850165560:web:19161e5a03e1b14b6527cd"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // ============ GLOBAL VARIABLES ============
+    let currentUser = null;
+    const USER_ID = 'user_' + (Math.random().toString(36).substr(2, 9));
+
+    // ============ TOAST ============
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // ============ USER DATA ============
+    function getUserRef() {
+      return db.ref('users/' + USER_ID);
+    }
+
+    function loadUserData() {
+      getUserRef().once('value').then(snapshot => {
+        const data = snapshot.val();
+        if (data) {
+          currentUser = data;
+          updateUI(data);
+        } else {
+          const newUser = {
+            name: 'Rakib Hasan',
+            username: '@rakib_earn',
+            coins: 0,
+            balance: 0,
+            tasksCompleted: 0,
+            lastDailyClaim: null,
+            createdAt: Date.now()
+          };
+          getUserRef().set(newUser);
+          currentUser = newUser;
+          updateUI(newUser);
+        }
+        loadLeaderboard();
+      }).catch(err => {
+        console.error('Error loading user:', err);
+        showToast('⚠️ Error loading data');
+      });
+    }
+
+    function updateUI(data) {
+      document.getElementById('userName').textContent = data.name || 'User';
+      document.getElementById('userUsername').innerHTML = `<i class="fas fa-at"></i> ${data.username || 'user'}`;
+      document.getElementById('userCoins').textContent = data.coins || 0;
+      document.getElementById('userBalance').textContent = (data.balance || 0).toFixed(2);
+      
+      const lastClaim = data.lastDailyClaim;
+      if (lastClaim) {
+        const diff = Date.now() - lastClaim;
+        if (diff < 86400000) {
+          document.getElementById('dailyClaimBtn').textContent = '✅ Claimed';
+          document.getElementById('dailyClaimBtn').classList.add('claimed');
+        }
+      }
+      
+      const avatar = document.getElementById('userAvatar');
+      avatar.childNodes[0].textContent = (data.name || 'U')[0].toUpperCase();
+    }
+
+    // ============ UPDATE COINS ============
+    function updateCoins(amount, taskName) {
+      const userRef = getUserRef();
+      userRef.transaction(current => {
+        if (current) {
+          current.coins = (current.coins || 0) + amount;
+          current.balance = (current.balance || 0) + (amount * 0.5);
+          current.tasksCompleted = (current.tasksCompleted || 0) + 1;
+          current.lastTask = taskName;
+          current.lastTaskTime = Date.now();
+        }
+        return current;
+      }).then(result => {
+        if (result.snapshot.exists()) {
+          const data = result.snapshot.val();
+          updateUI(data);
+          showToast(`✅ +${amount} coins for ${taskName}!`);
+        }
+      }).catch(err => {
+        console.error('Error updating coins:', err);
+        showToast('⚠️ Error updating coins');
+      });
+    }
+
+    // ============ COMPLETE TASK ============
+    function completeTask(taskName, reward) {
+      if (taskName === 'shortlink') {
+        window.open('https://omg10.com/4/10832896', '_blank');
+        setTimeout(() => {
+          updateCoins(reward, 'Short Link');
+        }, 3000);
+        return;
+      }
+      updateCoins(reward, taskName);
+    }
+
+    // ============ DAILY BONUS ============
+    function claimDaily() {
+      const btn = document.getElementById('dailyClaimBtn');
+      if (btn.classList.contains('claimed')) {
+        showToast('⏳ Already claimed today');
+        return;
+      }
+      
+      const userRef = getUserRef();
+      userRef.transaction(current => {
+        if (current) {
+          const lastClaim = current.lastDailyClaim;
+          if (lastClaim && (Date.now() - lastClaim) < 86400000) {
+            return;
+          }
+          current.coins = (current.coins || 0) + 10;
+          current.balance = (current.balance || 0) + 5;
+          current.lastDailyClaim = Date.now();
+        }
+        return current;
+      }).then(result => {
+        if (result.snapshot.exists()) {
+          const data = result.snapshot.val();
+          updateUI(data);
+          btn.textContent = '✅ Claimed';
+          btn.classList.add('claimed');
+          showToast('🎁 +10 coins claimed!');
+        }
+      }).catch(err => {
+        console.error('Error claiming daily:', err);
+        showToast('⚠️ Error claiming bonus');
+      });
+    }
+
+    // ============ WITHDRAW ============
+    function withdraw() {
+      const balance = currentUser?.balance || 0;
+      if (balance < 10) {
+        showToast('⚠️ Minimum ৳10 required for withdrawal');
+        return;
+      }
+      showToast('💳 Withdraw request sent to bKash/Nagad/Rocket');
+    }
+
+    // ============ LEADERBOARD ============
+    function loadLeaderboard() {
+      const container = document.getElementById('leaderboardContainer');
+      container.innerHTML = '<div class="loading">Loading leaderboard</div>';
+      
+      db.ref('users').orderByChild('coins').limitToLast(10).once('value')
+        .then(snapshot => {
+          const users = [];
+          snapshot.forEach(child => {
+            users.push({ id: child.key, ...child.val() });
+          });
+          users.reverse();
+          
+          if (users.length === 0) {
+            container.innerHTML = '<div class="loading">No users yet</div>';
+            return;
+          }
+          
+          let html = '';
+          const medals = ['🥇', '🥈', '🥉'];
+          users.forEach((user, index) => {
+            const rank = index < 3 ? medals[index] : `#${index+1}`;
+            const isYou = user.id === USER_ID;
+            html += `
+              <div class="lb-item" style="${isYou ? 'background: rgba(42,125,225,0.06); border-radius: 10px; padding: 8px 12px;' : ''}">
+                <span class="rank">${rank}</span>
+                <span class="name">${user.name || 'User'} ${isYou ? '👈' : ''}</span>
+                <span class="points">${user.coins || 0}</span>
+              </div>
+            `;
+          });
+          container.innerHTML = html;
+        })
+        .catch(err => {
+          console.error('Error loading leaderboard:', err);
+          container.innerHTML = '<div class="loading">⚠️ Error loading leaderboard</div>';
+        });
+    }
+
+    // ============ DARK MODE ============
+    function toggleDarkMode() {
+      const body = document.body;
+      body.classList.toggle('light');
+      const icon = document.getElementById('darkModeToggle').querySelector('i');
+      if (body.classList.contains('light')) {
+        icon.className = 'fas fa-sun';
+      } else {
+        icon.className = 'fas fa-moon';
+      }
+    }
+
+    // ============ NAVIGATION ============
+    function navigateTo(page) {
+      const items = document.querySelectorAll('.nav-item');
+      items.forEach(el => el.classList.remove('active'));
+      if (page === 'home') items[0].classList.add('active');
+      else if (page === 'tasks') items[1].classList.add('active');
+      else if (page === 'leaderboard') {
+        items[2].classList.add('active');
+        loadLeaderboard();
+      }
+      else if (page === 'profile') items[3].classList.add('active');
+      showToast(`📱 ${page.charAt(0).toUpperCase() + page.slice(1)} section`);
+    }
+
+    // ============ INIT ============
+    window.addEventListener('load', () => {
+      loadUserData();
+      setTimeout(() => {
+        showToast('👋 Welcome to Task Earn BD');
+      }, 500);
+    });
+
+    getUserRef().on('value', snapshot => {
+      const data = snapshot.val();
+      if (data) {
+        currentUser = data;
+        updateUI(data);
+      }
+    });
+  </script>
+
+</body>
+</html>
